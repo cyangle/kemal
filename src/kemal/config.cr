@@ -22,6 +22,9 @@ module Kemal
     property max_route_cache_size : Int32
     property max_request_body_size : Int32
 
+    property route_handler : Kemal::RouteHandler?
+    property websocket_handler : Kemal::WebSocketHandler?
+
     @handlers : Array(HTTP::Handler)
     @custom_handlers : Array(Tuple(Int32?, HTTP::Handler))
     @filter_handlers : Array(HTTP::Handler)
@@ -135,6 +138,8 @@ module Kemal
 
     def setup(route_handler : HTTP::Handler, websocket_handler : HTTP::Handler)
       unless @default_handlers_setup && @router_included
+        @route_handler = route_handler.as(Kemal::RouteHandler)
+        @websocket_handler = websocket_handler.as(Kemal::WebSocketHandler)
         setup_init_handler
         setup_log_handler
         setup_head_request_handler
@@ -150,10 +155,10 @@ module Kemal
     end
 
     private def setup_init_handler
-
-      @handlers.insert(@handler_position, Kemal::InitHandler::INSTANCE)
+      @handlers.insert(@handler_position, Kemal::InitHandler.new(self))
       @handler_position += 1
     end
+
 
     private def setup_log_handler
       return unless @logging

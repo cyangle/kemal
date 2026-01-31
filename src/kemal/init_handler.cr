@@ -6,10 +6,12 @@ module Kemal
   class InitHandler
     include HTTP::Handler
 
-    INSTANCE = new
+    def initialize(@config : Kemal::Config)
+    end
 
     def call(context : HTTP::Server::Context)
-      context.response.headers.add "X-Powered-By", "Kemal" if Kemal.config.powered_by_header?
+      context.kemal_config = @config
+      context.response.headers.add "X-Powered-By", "Kemal" if @config.powered_by_header?
       context.response.content_type = "text/html" unless context.response.headers.has_key?("Content-Type")
       context.response.headers.add "Date", HTTP.format_time(Time.utc)
       call_next context

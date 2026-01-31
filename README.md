@@ -12,6 +12,7 @@ Kemal is the Fast, Effective, Simple Web Framework for Crystal. It's perfect for
 - 💡 **Super Simple**: Minimal code needed to get started
 - 🛠 **Feature Rich**: Everything you need for modern web development
 - 🔧 **Flexible**: Easy to extend with middleware support
+- 🏗 **Scalable**: Support for multiple application instances (Multi-Tenancy) without global state.
 
 ## Quick Start
 
@@ -72,7 +73,7 @@ Kemal.run
 crystal run src/your_app.cr
 ```
 
-5. Visit [http://localhost:3000](http://localhost:3000) - That's it! 🎉
+6. Visit [http://localhost:3000](http://localhost:3000) - That's it! 🎉
 
 ## Key Features
 

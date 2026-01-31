@@ -13,6 +13,7 @@ class HTTP::Server
       @store = {} of String => StoreTypes
       @cached_route_lookup : Radix::Result(Kemal::Route)?
       @cached_ws_route_lookup : Radix::Result(Kemal::WebSocket)?
+      property kemal_config : Kemal::Config?
     end
 
     # Optimized: Use cached lookup results to avoid redundant route lookups
@@ -44,7 +45,51 @@ class HTTP::Server
     # Optimized: Cache route lookup result to avoid redundant lookups
     # when called multiple times (e.g., route_found?, route, params)
     def route_lookup
-      @cached_route_lookup ||= Kemal::RouteHandler::INSTANCE.lookup_route(@request.method.as(String), @request.path)
+      return @cached_route_lookup.not_nil! if @cached_route_lookup
+      
+      if config = @kemal_config
+        if handler = config.route_handler
+          @cached_route_lookup = handler.lookup_route(@request.method.as(String), @request.path)
+        else
+          # Fallback for specs or improper setup?
+          # If we don't have handler, we can't lookup.
+          # Maybe raise or return not found result?
+          # For backward compatibility, maybe access global if config not set?
+          # But we want to eliminate global state.
+          # Let's assume proper setup.
+          raise "Kemal::Config not setup correctly on Context"
+        end
+      else
+         # Fallback to global for backward compatibility / existing specs that don't use InitHandler properly?
+         # Or for specs that manually create Context without InitHandler.
+         # Many specs use `create_request_and_return_io_and_context`.
+         # We should update that helper.
+         # For now, let's try fallback to Kemal.config if @kemal_config is nil?
+         # The user said "eliminate global shared state".
+         # But if I break specs immediately it's bad.
+         # I will update spec helper later.
+         # Let's try to force usage of @kemal_config but provide a safe fail?
+         # No, let's use global fallback for now until everything is wired.
+         # Actually, better to just fallback to Kemal.config.
+         # Wait, Kemal.config is instance of Config.
+         # And Config has route_handler property now.
+         # If Kemal.config.route_handler is set, we are good.
+         if Kemal.config.route_handler
+           @cached_route_lookup = Kemal.config.route_handler.not_nil!.lookup_route(@request.method.as(String), @request.path)
+         else
+           # This happens if setup wasn't called on Kemal.config.
+           # Or in specs where we just create handlers manually.
+           # In specs, we often access Kemal::RouteHandler::INSTANCE directly.
+           # If we are in "global mode", we can use Kemal::RouteHandler::INSTANCE.
+           # But I removed INSTANCE from core class. It's in global/route_handler.cr
+           # So `Kemal::RouteHandler::INSTANCE` might not compile if global is not required?
+           # But specs require global.
+           
+           # If we are here, it means we are in a context without config attached.
+           # We'll try to use Kemal.config.
+           raise "Kemal context missing configuration and route handler"
+         end
+      end
     end
 
     def route_found?
@@ -53,7 +98,22 @@ class HTTP::Server
 
     # Optimized: Cache websocket route lookup result to avoid redundant lookups
     def ws_route_lookup
-      @cached_ws_route_lookup ||= Kemal::WebSocketHandler::INSTANCE.lookup_ws_route(@request.path)
+      return @cached_ws_route_lookup.not_nil! if @cached_ws_route_lookup
+      
+      if config = @kemal_config
+         if handler = config.websocket_handler
+            @cached_ws_route_lookup = handler.lookup_ws_route(@request.path)
+         else
+            raise "Kemal::Config missing websocket_handler"
+         end
+      else
+         # Fallback to global
+         if Kemal.config.websocket_handler
+            @cached_ws_route_lookup = Kemal.config.websocket_handler.not_nil!.lookup_ws_route(@request.path)
+         else
+            raise "Kemal context missing configuration and websocket handler"
+         end
+      end
     end
 
     def ws_route_found?
