@@ -145,7 +145,7 @@ describe "Kemal::RouteHandler" do
   end
 
   it "redirects and closes response in before filter" do
-    filter_handler = Kemal::FilterHandler.new
+    filter_handler = Kemal::FilterHandler.new(Kemal.config)
     filter_handler._add_route_filter("GET", "/", :before) do |env|
       env.redirect "/login"
     end
@@ -163,7 +163,7 @@ describe "Kemal::RouteHandler" do
   end
 
   it "redirects in before filter without closing response" do
-    filter_handler = Kemal::FilterHandler.new
+    filter_handler = Kemal::FilterHandler.new(Kemal.config)
     filter_handler._add_route_filter("GET", "/", :before) do |env|
       env.redirect "/login", close: false
     end

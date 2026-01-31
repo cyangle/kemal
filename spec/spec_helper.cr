@@ -1,5 +1,7 @@
 require "spec"
-require "../src/*"
+require "../src/kemal"
+require "../src/kemal/global"
+include Kemal::DSL
 
 include Kemal
 
@@ -73,7 +75,7 @@ def call_request_on_app(request)
 end
 
 def build_main_handler
-  Kemal.config.setup
+  Kemal.config.setup(Kemal::RouteHandler::INSTANCE, Kemal::WebSocketHandler::INSTANCE)
   main_handler = Kemal.config.handlers.first
   current_handler = main_handler
   Kemal.config.handlers.each do |handler|

@@ -103,12 +103,11 @@ module Kemal
   class RouteHandler
     include HTTP::Handler
 
-    INSTANCE = new
     property routes, cached_routes
 
-    def initialize
+    def initialize(@config : Kemal::Config)
       @routes = Radix::Tree(Route).new
-      @cached_routes = LRUCache(String, Radix::Result(Route)).new(Kemal.config.max_route_cache_size)
+      @cached_routes = LRUCache(String, Radix::Result(Route)).new(@config.max_route_cache_size)
     end
 
     def call(context : HTTP::Server::Context)
@@ -152,7 +151,7 @@ module Kemal
       return if context.response.closed?
       content = context.route.handler.call(context)
 
-      if !Kemal.config.error_handlers.empty? && Kemal.config.error_handlers.has_key?(context.response.status_code)
+      if !@config.error_handlers.empty? && @config.error_handlers.has_key?(context.response.status_code)
         raise Kemal::Exceptions::CustomException.new(context)
       end
 

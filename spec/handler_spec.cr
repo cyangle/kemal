@@ -69,7 +69,7 @@ end
 
 describe "Handler" do
   it "adds custom handler before before_*" do
-    filter_middleware = Kemal::FilterHandler.new
+    filter_middleware = Kemal::FilterHandler.new(Kemal.config)
     filter_middleware._add_route_filter("GET", "/", :before) do |env|
       env.response << " is"
     end
@@ -141,7 +141,7 @@ describe "Handler" do
   it "adds a handler at given position" do
     post_handler = PostOnlyHandler.new
     add_handler post_handler, 1
-    Kemal.config.setup
+    Kemal.config.setup(Kemal::RouteHandler::INSTANCE, Kemal::WebSocketHandler::INSTANCE)
     Kemal.config.handlers[1].should eq post_handler
   end
 

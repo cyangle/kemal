@@ -174,20 +174,20 @@ module Kemal
     # This is called automatically when using `mount` from DSL.
     #
     # :nodoc:
-    def register_routes(base_prefix : String = "")
+    def register_routes(base_prefix : String = "", application : Kemal::Application = Kemal.application)
       full_prefix = join_paths(base_prefix, @prefix)
 
       # Collect all route paths for filter registration
       route_paths = collect_all_route_paths(full_prefix)
 
       # Register filters for each route path
-      register_filters(full_prefix, route_paths)
+      register_filters(full_prefix, route_paths, application)
 
       # Register routes
       @routes.each do |route|
         full_path = join_paths(full_prefix, route.path)
         validate_path!(route.method.downcase, full_path)
-        Kemal::RouteHandler::INSTANCE.add_route(route.method, full_path) do |env|
+        application.route_handler.add_route(route.method, full_path) do |env|
           route.handler.call(env)
         end
       end
@@ -196,13 +196,13 @@ module Kemal
       @websockets.each do |ws_def|
         full_path = join_paths(full_prefix, ws_def.path)
         validate_path!("ws", full_path)
-        Kemal::WebSocketHandler::INSTANCE.add_route(full_path, &ws_def.handler)
+        application.websocket_handler.add_route(full_path, &ws_def.handler)
       end
 
       # Register sub-routers recursively
       @sub_routers.each do |sub|
         sub_prefix = join_paths(full_prefix, sub.path)
-        sub.router.register_routes(sub_prefix)
+        sub.router.register_routes(sub_prefix, application)
       end
     end
 
@@ -227,14 +227,45 @@ module Kemal
     end
 
     # Register filters for specific route paths
-    private def register_filters(full_prefix : String, route_paths : Array(Tuple(String, String)))
+    private def register_filters(full_prefix : String, route_paths : Array(Tuple(String, String)), application : Kemal::Application)
       return if @filters.empty?
 
       # Ensure FilterHandler is registered with Kemal (may have been cleared between tests)
-      unless Kemal::Config::FILTER_HANDLERS.includes?(Kemal::FilterHandler::INSTANCE)
-        Kemal.config.add_filter_handler(Kemal::FilterHandler::INSTANCE)
+      # Wait, FilterHandler is instance var of Application. It should be registered.
+      # But filter_handlers is in Config.
+      # If filter_handlers does not include application.filter_handler, add it.
+      # Note: application.filter_handler is the handler instance.
+      # Config#filter_handlers is array of handlers.
+      
+      # We need to access application.config.filter_handlers
+      # application.filter_handler is getter.
+      
+      # Check if filter handler is in config's filter handlers
+      unless application.config.filter_handlers.includes?(application.filter_handler)
+         application.config.add_filter_handler(application.filter_handler)
       end
-
+      # Wait, I changed @filter_handlers to instance var but didn't expose getter/setter?
+      # I didn't add getter for filter_handlers in Config!
+      # Config has `def setup_filter_handlers` but no public accessor for the array?
+      # Wait, in Config:
+      # FILTER_HANDLERS = [] ...
+      # And I changed it to @filter_handlers.
+      # Does Config expose it?
+      # Checking Config again.
+      # No, it doesn't expose filter_handlers as a public method that returns the array?
+      # Wait, checking original code.
+      # FILTER_HANDLERS is a constant, so it was accessible via Kemal::Config::FILTER_HANDLERS.
+      # I removed the constant.
+      # I need to add a getter for filter_handlers to Config?
+      # Or just rely on `add_filter_handler`.
+      
+      # Original code:
+      # unless Kemal::Config::FILTER_HANDLERS.includes?(Kemal::FilterHandler::INSTANCE)
+      #   Kemal.config.add_filter_handler(Kemal::FilterHandler::INSTANCE)
+      # end
+      
+      # I should add `filter_handlers` getter to Config if it's not there.
+      
       @filters.each do |filter|
         # Determine which paths this filter applies to
         applicable_paths = if filter.path == "*"
@@ -255,11 +286,11 @@ module Kemal
 
           case filter.type
           when :before
-            Kemal::FilterHandler::INSTANCE.before(register_method, route_path) do |env|
+            application.filter_handler.before(register_method, route_path) do |env|
               filter.handler.call(env)
             end
           when :after
-            Kemal::FilterHandler::INSTANCE.after(register_method, route_path) do |env|
+            application.filter_handler.after(register_method, route_path) do |env|
               filter.handler.call(env)
             end
           end

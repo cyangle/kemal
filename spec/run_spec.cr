@@ -3,6 +3,7 @@ require "./spec_helper"
 private def run(code)
   code = <<-CR
     require "./src/kemal"
+    require "./src/kemal/global"
 
     Kemal.config.env = "test"
     Kemal.config.port = 8000

@@ -30,26 +30,43 @@ dependencies:
 ```crystal
 require "kemal"
 
+# Note: As of Kemal v2.0 (hypothetical), global DSL methods are opt-in.
+# You can use the instance-based API:
+app = Kemal::Application.new
+
 # Basic route - responds to GET "http://localhost:3000/"
-get "/" do
+app.get "/" do
   "Hello World!"
 end
 
 # JSON API example
-get "/api/status" do |env|
+app.get "/api/status" do |env|
   env.response.content_type = "application/json"
   {"status": "ok"}.to_json
 end
 
 # WebSocket support
-ws "/chat" do |socket|
+app.ws "/chat" do |socket|
   socket.send "Hello from Kemal WebSocket!"
+end
+
+app.run
+```
+
+4. Or, to enable the classic global DSL (for easy migration), require `kemal/global`:
+
+```crystal
+require "kemal"
+require "kemal/global" # Enables global get, post, etc.
+
+get "/" do
+  "Hello Global World!"
 end
 
 Kemal.run
 ```
 
-4. Run your application:
+5. Run your application:
 
 ```bash
 crystal run src/your_app.cr

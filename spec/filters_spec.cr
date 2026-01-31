@@ -2,7 +2,7 @@ require "./spec_helper"
 
 describe "Kemal::FilterHandler" do
   it "handles with upcased 'POST'" do
-    filter_handler = Kemal::FilterHandler.new
+    filter_handler = Kemal::FilterHandler.new(Kemal.config)
     filter_handler._add_route_filter("POST", "*", :before) do |env|
       env.set "sensitive", "1"
     end
@@ -19,7 +19,7 @@ describe "Kemal::FilterHandler" do
   end
 
   it "handles with downcased 'post'" do
-    filter_handler = Kemal::FilterHandler.new
+    filter_handler = Kemal::FilterHandler.new(Kemal.config)
     filter_handler._add_route_filter("POST", "*", :before) do |env|
       env.set "sensitive", "1"
     end

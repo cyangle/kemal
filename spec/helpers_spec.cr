@@ -12,7 +12,7 @@ describe "Macros" do
   describe "#add_handler" do
     it "adds a custom handler" do
       add_handler CustomTestHandler.new
-      Kemal.config.setup
+      Kemal.config.setup(Kemal::RouteHandler::INSTANCE, Kemal::WebSocketHandler::INSTANCE)
       Kemal.config.handlers.size.should eq 7
     end
   end
@@ -50,7 +50,7 @@ describe "Macros" do
 
   describe "#callbacks" do
     it "can break block with halt macro from before_* callback" do
-      filter_middleware = Kemal::FilterHandler.new
+      filter_middleware = Kemal::FilterHandler.new(Kemal.config)
       filter_middleware._add_route_filter("GET", "/", :before) do |env|
         halt env, status_code: 400, response: "Missing origin."
       end
@@ -245,7 +245,7 @@ describe "Macros" do
   describe "#gzip" do
     it "adds HTTP::CompressHandler to handlers" do
       gzip true
-      Kemal.config.setup
+      Kemal.config.setup(Kemal::RouteHandler::INSTANCE, Kemal::WebSocketHandler::INSTANCE)
       Kemal.config.handlers[4].should be_a(HTTP::CompressHandler)
     end
   end
